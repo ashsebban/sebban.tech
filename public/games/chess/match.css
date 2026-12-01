@@ -1,3 +1,4 @@
+@import url('./piece-choice.css');
 main.match-shell { width:min(620px,100% - 24px); margin:auto; padding:16px 0 12px; }
 .match-bar { min-height:36px; display:flex; align-items:center; margin-bottom:4px; }
 .match-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:6px; border:1px solid var(--edge); border-radius:8px; background:var(--panel); }

@@ -1,0 +1,4 @@
+.piece-choice { display:inline-flex; gap:.4em; align-items:center; color:#ead9b7; font:600 .85rem system-ui; }
+.piece-choice[hidden] { display:none; }
+.piece-choice select { min-height:44px; padding:0 .45em; background:#292820; color:#fff1d4; border:1px solid #8b7958; border-radius:8px; font:inherit; cursor:pointer; }
+.piece-choice select:focus-visible { outline:2px solid #f5ddaf; outline-offset:2px; }

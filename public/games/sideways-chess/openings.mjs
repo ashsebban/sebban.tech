@@ -16,7 +16,7 @@ export function getOpeningPositions(opening) {
   return positions;
 }
 
-export function initializeOpenings() {
+export function initializeOpenings(artFor) {
   const explorer = document.querySelector('#opening-explorer');
   const picker = document.querySelector('#opening-line');
   const preview = document.querySelector('#opening-board');
@@ -63,7 +63,7 @@ export function initializeOpenings() {
       const highlighted = move && (move.from === name || move.to === name);
       square.className = 'opening-square' + dark + (highlighted ? ' recent' : '');
       if (piece) {
-        const source = './pieces/' + piece.color + piece.type.toUpperCase() + '.svg';
+        const source = artFor(piece);
         if (image.getAttribute('src') !== source) image.setAttribute('src', source);
       }
       image.hidden = !piece;

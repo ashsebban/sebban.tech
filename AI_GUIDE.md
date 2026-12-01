@@ -66,3 +66,5 @@ A personal portfolio site. It is intentionally simple. The goal is a clean, fast
 | `lib/types.ts` | A new shared type is introduced |
 | `lib/constants.ts` | A new site-wide constant is introduced |
 | `app/(site)/projects/_content/projects.ts` | A project is added or updated |
+
+For chess games, follow the [chess variation build guide](CHESS_BUILD_GUIDE.md).

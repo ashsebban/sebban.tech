@@ -107,3 +107,5 @@
 - `public/apps/art-studio/`: Art Studio build mirrored from ashsebban/art-studio commit 10f5d2a, avoiding a new-tab launch in the mobile preview.
 
 Chess catalog entries link to the shared Sideways Chess engine with `?variant=b`, `n`, `bn`, or `s`, selecting Cathedral, Lancer, Concord, or Squire’s Chess on launch.
+
+Chess variation templates are documented in [CHESS_BUILD_GUIDE.md](CHESS_BUILD_GUIDE.md). The shared style selector and artwork mapping live in public/games/chess/styles.mjs, with control styling in piece-choice.css and supplemental army assets in sets/. Run tests/chess-styles.test.mjs for style coverage.

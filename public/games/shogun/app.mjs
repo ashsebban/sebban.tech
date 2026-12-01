@@ -1,3 +1,4 @@
+import { bindPieceStyle, pieceArt } from '../chess/styles.mjs';
 import {mountMatchActions} from '../chess/match.mjs?v=1';
 import {castleLighting,warded,cards,checks,choose,inspect,inspections,key,legalMoves,opposite,play,result,square,start} from './raid.mjs?v=11';
 const get = id => document.getElementById(id);
@@ -9,9 +10,7 @@ let state = start(), history = [];
 let selected = null, suggestion = null, notice = '';
 let handoff = false, resigned = null;
 let timer, setup=false, inspecting=false, undoFloor=0;
-const style=get('piece-style-toggle');
-let classic=false;
-style.onclick=()=>{ classic=!classic; style.textContent=classic?'Illustrated':'Classic';render(); };
+const style=bindPieceStyle(get('piece-style-toggle'),'shogun','illustrated',render);
 
 const embedded = new URLSearchParams(location.search).get('embedded')==='1';
 document.documentElement.classList.toggle('embedded',embedded);
@@ -81,7 +80,7 @@ function render() {
     image.hidden=!piece;
     image.className='army-piece';
     if(piece){
-      const src=classic?'../sideways-chess/pieces/'+piece[0]+piece[1].toUpperCase()+'.svg':'./art/'+piece+'.webp';
+      const src=pieceArt(style.value,'shogun',piece);
       if(image.getAttribute('src')!==src)image.src=src;
     }else image.removeAttribute('src');
     rank.textContent = display%8===0 ? tile[1] : '';

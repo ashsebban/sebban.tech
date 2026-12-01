@@ -51,7 +51,7 @@ export const tutorials = {
   },
 };
 
-export function initializeTutorials({ activeVariant, startGame, fixedVariant }) {
+export function initializeTutorials({ artFor, activeVariant, startGame, fixedVariant }) {
   const settings = document.querySelector('#settings');
   const overview = document.querySelector('#settings-overview');
   const options = document.querySelector('#variant-options');
@@ -93,7 +93,7 @@ export function initializeTutorials({ activeVariant, startGame, fixedVariant }) 
   function draw() {
     for (const [square, { cell, image, base }] of cells) {
       const occupant = position.get(square);
-      if (occupant) image.src = './pieces/' + occupant.color + occupant.type.toUpperCase() + '.svg';
+      if (occupant) image.src = artFor(occupant);
       image.hidden = !occupant;
       const highlighted = stage === 'select' && square === exercise.from;
       const selected = stage === 'move' && square === exercise.from;

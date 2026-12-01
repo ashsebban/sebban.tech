@@ -1,8 +1,9 @@
+import { bindPieceStyle, pieceArt } from '../chess/styles.mjs';
 import { mountMatchActions } from '../chess/match.mjs?v=1';
 import { VariantChess, borrowedPiece, isSidestep, isTandem, tandemPawnDestination, variants } from './rules.mjs?v=13';
 import { chooseMove, difficulties } from './opponent.mjs?v=11';
-import { initializeOpenings } from './openings.mjs?v=11';
-import { initializeTutorials } from './tutorials.mjs?v=13';
+import { initializeOpenings } from './openings.mjs?v=12';
+import { initializeTutorials } from './tutorials.mjs?v=14';
 
 const borrowing = { q:'queen slide', b:'bishop slide', r:'rook slide', n:'knight jump' };
 const pieces = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
@@ -39,6 +40,8 @@ const embedded = params.get('embedded')==='1';
 if (embedded) document.documentElement.classList.add('embedded');
 const initialVariant = Object.hasOwn(variants, requestedVariant) ? requestedVariant : 'bn';
 let game = new VariantChess(initialVariant);
+const style=bindPieceStyle(document.querySelector('#piece-style-toggle'),'sideways-'+initialVariant,'classic',drawBoard);
+const artFor = piece => pieceArt(style.value,'medieval',piece.color+piece.type);
 function showVariantTitle() {
   document.title = variants[game.variant].name;
   document.querySelector('.intro h1').textContent = variants[game.variant].name;
@@ -135,7 +138,7 @@ function drawBoard() {
     const recentPawn = last && isTandem(last) && tandemPawnDestination(last) === square;
     const checkedKing = inCheck && occupant?.type === 'k' && occupant.color === game.turn();
     const name = occupant ? (occupant.color === 'w' ? 'White ' : 'Black ') + pieces[occupant.type] : 'empty';
-    const image = occupant ? './pieces/' + occupant.color + occupant.type.toUpperCase() + '.svg' : null;
+    const image = occupant ? artFor(occupant) : null;
     if (image && piece.getAttribute('src') !== image) piece.setAttribute('src', image);
     if (!image && !piece.hidden) piece.removeAttribute('src');
     piece.hidden = !image;
@@ -353,6 +356,7 @@ undo.addEventListener('click', () => {
 function startMatch(variant = game.variant) {
   cancelComputer();
   game = new VariantChess(variant);
+  style.load('sideways-'+variant);
   history = [];
   selection = null;
   promotionTarget = null;
@@ -439,11 +443,12 @@ hintButton.addEventListener('click', () => {
 });
 
 initializeTutorials({
+  artFor,
   activeVariant: () => game.variant,
   fixedVariant: embedded ? initialVariant : undefined,
   startGame: requestRestart,
 });
 document.querySelector('#show-openings').addEventListener('click', () => settings.close());
 
-initializeOpenings();
+initializeOpenings(artFor);
 refresh();

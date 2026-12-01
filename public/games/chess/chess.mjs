@@ -27,17 +27,20 @@ let activeMode;
 
 function syncPieceStyle() {
   const control=frames.get(activeMode)?.contentDocument?.querySelector('#piece-style-toggle');
-  matchPieceStyle.hidden=!control;
-  if(control) {
-    matchPieceStyle.textContent=control.textContent;
-    matchPieceStyle.setAttribute('aria-label',control.getAttribute('aria-label'));
+  document.querySelector('#style-label').hidden=!control?.options.length;
+  if(control?.options.length) {
+    matchPieceStyle.replaceChildren(...Array.from(control.options, option=>option.cloneNode(true)));
+    matchPieceStyle.value=control.value;
   }
   return control;
 }
 
-matchPieceStyle.addEventListener('click',()=>{
-  syncPieceStyle()?.click();
-  syncPieceStyle();
+matchPieceStyle.addEventListener('change',()=>{
+  const control=frames.get(activeMode)?.contentDocument?.querySelector('#piece-style-toggle');
+  if(control) {
+    control.value=matchPieceStyle.value;
+    control.dispatchEvent(new Event('change'));
+  }
 });
 
 function navigate(event) {
