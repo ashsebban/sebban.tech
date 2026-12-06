@@ -1,4 +1,4 @@
-import { bindPieceStyle, pieceArt } from '../chess/styles.mjs';
+import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=4';
 import { mountMatchActions } from '../chess/match.mjs?v=1';
 import { apply, castles, checkThreats, khanEscapeThreats, chooseMove, defaultRules, emptyShotSquares, frontierRules, hasBow, indexOf, initial, khanPowers, key, moves, opposite, outcome, passMove, position, sideRule, square, wallSquares } from './engine.mjs?v=50';
 

@@ -22,10 +22,12 @@ Start on the latest master of ashsebban/sebban.tech. The gallery at /games/chess
 | Selector | Visual meaning |
 |---|---|
 | Classic | Conventional two-color chess symbols. Preserve wall, shot and power cues through overlays where applicable. |
-| Illustrated | Detailed historical characters and architecture. Preserve recognizable faction equipment and strong light/dark contrast. |
-| Modern | Bold outlined icons with simple color areas. Duel of Khans is the reference for readability on a phone. |
+| Detailed Illustrated | Detailed historical characters and architecture. Preserve recognizable faction equipment and strong light/dark contrast. |
+| Simple Illustrated | Bold outlined icons with simple color areas. Duel of Khans is the reference for readability on a phone. |
 
 The shared module public/games/chess/styles.mjs exports bindPieceStyle(select, gameKey, initial, redraw, legacyIllustrated) and pieceArt(style, army, piece, state). Use a select with id piece-style-toggle inside the standalone heading and give it an accessible name. The factory populates its options, loads the preference and saves changes. For a page that switches variants internally call load(newGameKey) before redrawing. Pass two-character piece codes such as wn and bk. Optional state flags wall, archer and ready come from legal game state. For a new army, add its role mapping and both colors for every side it can field. Test special forms as well as initial pieces. Use the same resolver in the board, lessons and opening explorer. Keep informational badges recognizable in every style.
+
+Both Khan games share the Mongol army mapping. Use frontier-mongol for all detailed Mongol roles, including walls and archers. Use figure-set for simple Mongol roles. Match their difference in outline, shading and detail when adding factions. Check each opening rank at 320px and 390px viewport widths.
 
 Existing art lives under mongols-chess/figure-set, medieval, frontier-mongol, chinese and miniatures, shogun/art, sideways-chess/pieces, and chess/sets. Keep transparent edges, consistent baselines and ample space for corner badges. Inspect a full opening rank on both board colors at phone size. Give mounted archers a visible bow, ordinary knights a distinct mounted silhouette, and fortified pawns a wall wide enough to read.
 

@@ -1,4 +1,4 @@
-const labels = { classic: 'Classic', illustrated: 'Illustrated', modern: 'Modern' };
+const labels = { classic: 'Classic', modern: 'Simple Illustrated', illustrated: 'Detailed Illustrated' };
 const medieval = { k:'king', q:'queen', r:'castle', n:'knight', b:'captain', p:'infantry' };
 const mongol = { k:'khan', q:'khatun', r:'gate', n:'horse', b:'captain', p:'infantry' };
 const sets = '../mongols-chess/';
@@ -30,12 +30,10 @@ export function pieceArt(style, army, piece, {wall=false, archer=false, ready=fa
   const [side, type] = piece;
   if (style === 'classic') return '../sideways-chess/pieces/' + side + type.toUpperCase() + '.svg';
   if (army === 'shogun') return style === 'illustrated' ? '../shogun/art/' + piece + '.webp'
-    : '../chess/sets/shogun-modern/' + side + '-' + medieval[type] + '.webp';
+    : '../chess/sets/shogun-modern/' + side + '-' + medieval[type] + '.webp?v=4';
   if (army === 'mongol') {
     const role = wall ? 'wall' : archer && type === 'b' ? 'archer' : ready ? 'gate-lit' : mongol[type];
     if (style === 'modern') return sets + 'figure-set/' + side + '-' + role + '.webp?v=3';
-    if (wall) return sets + 'miniatures/' + side + '-wall.webp';
-    if (role === 'archer') return sets + 'chinese/' + side + '-longbow.webp';
     return sets + 'frontier-mongol/' + side + '-' + role + '.webp';
   }
   const role = wall ? 'wall' : archer && type === 'b' ? 'longbow' : medieval[type];
@@ -43,5 +41,5 @@ export function pieceArt(style, army, piece, {wall=false, archer=false, ready=fa
     ? '../chess/sets/chinese-modern/' + side + '-' + role + '.webp'
     : sets + 'chinese/' + side + '-' + (ready ? 'castle-lit' : role) + '.webp';
   return (style === 'modern' ? sets + 'medieval/' : '../chess/sets/medieval-illustrated/')
-    + side + '-' + role + '.webp?v=3';
+    + side + '-' + role + '.webp?v=4';
 }

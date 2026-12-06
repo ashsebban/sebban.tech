@@ -26,7 +26,7 @@ test('migrates preferences, saves per game, and works with storage unavailable',
   let draws=0;
   const style=bindPieceStyle(select,'mongols-chess','modern',()=>draws++,'modern');
   assert.equal(style.value,'modern');
-  assert.deepEqual(select.options.map(o=>o.label),['Classic','Illustrated','Modern']);
+  assert.deepEqual(select.options.map(o=>o.label),['Classic','Simple Illustrated','Detailed Illustrated']);
   select.value='classic';select.dispatchEvent(new Event('change'));
   assert.equal(draws,1);
   style.load('another-game');assert.equal(style.value,'modern');

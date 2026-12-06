@@ -1,4 +1,4 @@
-import { bindPieceStyle, pieceArt } from '../chess/styles.mjs';
+import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=4';
 import { mountMatchActions } from '../chess/match.mjs?v=1';
 import { VariantChess, borrowedPiece, isSidestep, isTandem, tandemPawnDestination, variants } from './rules.mjs?v=13';
 import { chooseMove, difficulties } from './opponent.mjs?v=11';
@@ -142,6 +142,7 @@ function drawBoard() {
     if (image && piece.getAttribute('src') !== image) piece.setAttribute('src', image);
     if (!image && !piece.hidden) piece.removeAttribute('src');
     piece.hidden = !image;
+    piece.classList.toggle('illustrated-pawn', occupant?.type === 'p' && style.value !== 'classic');
     const showPowers=warrior && occupant?.type==='k';
     const powers=showPowers ? borrowTypes.filter(type=>surviving[occupant.color].has(type)) : [];
     const latest=showPowers ? lastPower[occupant.color] : null;
