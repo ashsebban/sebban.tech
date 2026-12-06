@@ -29,6 +29,8 @@ The shared module public/games/chess/styles.mjs exports bindPieceStyle(select, g
 
 The five classical variants and Shadow of the Shogun currently reserve Simple Illustrated for future artwork. Their latest Staunton and Japanese sets are Detailed Illustrated. Enable the reserved option when a complete simple set is ready.
 
+Shadow of the Shogun’s Detailed Illustrated army is one twelve-piece lacquer-and-gold collection. White depicts the Shogun, his castle household and bodyguards. Black depicts the assassin clan, including its fan-masked spymistress. Match both armies’ contour weight, cel shading, portrait scale and oval bases when revising any piece. All eight pawns of a side share their artwork to preserve the spy’s secret identity.
+
 Both Khan games share the Mongol army mapping. Use frontier-mongol for all detailed Mongol roles, including walls and archers. Use figure-set for simple Mongol roles. Match their difference in outline, shading and detail when adding factions. Check each opening rank at 320px and 390px viewport widths.
 
 Existing art lives under mongols-chess/figure-set, medieval, frontier-mongol, chinese and miniatures, shogun/art, sideways-chess/pieces, and chess/sets. Keep transparent edges, consistent baselines and ample space for corner badges. Inspect a full opening rank on both board colors at phone size. Give mounted archers a visible bow, ordinary knights a distinct mounted silhouette, and fortified pawns a wall wide enough to read.
