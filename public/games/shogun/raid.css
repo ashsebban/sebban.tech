@@ -70,3 +70,8 @@ dialog li+li{margin-top:8px}
 
 .cell.wall-pawn .army-piece{width:78%;height:78%;transform:translateY(-7%)}
 .cell.wall-pawn::before{content:"";position:absolute;left:12%;right:12%;bottom:7%;height:23%;background:center bottom/contain no-repeat url('../mongols-chess/pieces/parapet.svg');z-index:1;pointer-events:none}
+
+.objective { display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin:0 0 .4rem; font-size:.85rem; }
+.objective[hidden] { display:none; }
+.objective button { flex:none; }
+#rules summary { cursor:pointer; padding:.5rem 0; }

@@ -36,7 +36,7 @@ export function pieceArt(style, army, piece, {wall=false, archer=false, ready=fa
   if (style === 'classic') return '../sideways-chess/pieces/' + side + type.toUpperCase() + '.svg';
   if ((army === 'classical' || army === 'shogun') && style === 'modern') return null;
   if (army === 'classical') return '../chess/sets/staunton-simple/' + side + '-' + medieval[type] + '.webp';
-  if (army === 'shogun') return '../chess/sets/shogun-modern/' + side + '-' + medieval[type] + '.webp?v=5';
+  if (army === 'shogun') return '../chess/sets/shogun-modern/' + side + '-' + medieval[type] + '.webp?v=6';
   if (army === 'mongol') {
     const role = wall ? 'wall' : archer && type === 'b' ? 'archer' : ready ? 'gate-lit' : mongol[type];
     if (style === 'modern') return sets + 'figure-set/' + side + '-' + role + '.webp?v=3';

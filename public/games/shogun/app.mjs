@@ -1,4 +1,4 @@
-import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=6';
+import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=7';
 import {mountMatchActions} from '../chess/match.mjs?v=1';
 import {castleLighting,warded,cards,checks,choose,inspect,inspections,key,legalMoves,opposite,play,result,square,start} from './raid.mjs?v=12';
 const get = id => document.getElementById(id);
@@ -57,6 +57,11 @@ function render() {
   const sprung=last && last.state.spy!==null && (move.captureAt??move.to)===last.state.spy && last.state.turn==='w'&&move.capture;
   get('inspect').hidden=!candidates.length;
   get('inspect').textContent=inspecting?'Cancel inspection':'Inspect a pawn';
+  get('objective').hidden=handoff || !!end;
+  get('objective-text').textContent=state.target===null?'The secret mission is over. Win by checkmate.':
+    state.alarm!==null?'The alarm is raised. See the attacker and target below.':
+    side==='w'&&!setup?'Checkmate Black. Use your walls and rooks to protect the hidden target.':
+    'Checkmate White or bring your mission attacker within reach of the target.';
   const mission=get('mission');
   mission.hidden=handoff||(!blackView&&!setup);
   mission.textContent=mission.hidden?'':(state.target===null?'Mission lost · Play for checkmate':'Target card · '+cards[state.card]+(setup?' · Select your spy pawn':state.spy!==null?' · Spy on '+square(state.spy):' · Bishops carry the mission'));
@@ -192,6 +197,7 @@ get('undo').addEventListener('click',()=>{
   handoff = mode.value==='both';
   nextTurn();
 });
+get('field-guide').onclick=()=>get('rules').showModal();
 get('inspect').onclick=()=>{inspecting=!inspecting;notice=inspecting?'Tap the pawn to inspect.':'';render();};
 get('continue').addEventListener('click',()=>{ handoff=false; nextTurn(); });
 mode.addEventListener('change',()=>{ get('options').close(); restart(); });
