@@ -1,6 +1,6 @@
-import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=4';
+import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=5';
 import {mountMatchActions} from '../chess/match.mjs?v=1';
-import {castleLighting,warded,cards,checks,choose,inspect,inspections,key,legalMoves,opposite,play,result,square,start} from './raid.mjs?v=11';
+import {castleLighting,warded,cards,checks,choose,inspect,inspections,key,legalMoves,opposite,play,result,square,start} from './raid.mjs?v=12';
 const get = id => document.getElementById(id);
 const board = get('board'), mode = get('mode');
 const faction = {b:'Shinobi',w:'Samurai'};
@@ -59,8 +59,8 @@ function render() {
   get('inspect').textContent=inspecting?'Cancel inspection':'Inspect a pawn';
   const mission=get('mission');
   mission.hidden=handoff||(!blackView&&!setup);
-  mission.textContent=mission.hidden?'':('Target card · '+cards[state.card]+(setup?' · Select your spy pawn':state.spy!==null?' · Spy on '+square(state.spy):' · Bishops carry the mission'));
-  get('move-count').textContent=setup?'Choose your spy':handoff?'':side==='w'?(state.spy===null?'Bishop hunt':state.inspection===null?'Free inspection':'Inspection used'):'Secret mission';
+  mission.textContent=mission.hidden?'':(state.target===null?'Mission lost · Play for checkmate':'Target card · '+cards[state.card]+(setup?' · Select your spy pawn':state.spy!==null?' · Spy on '+square(state.spy):' · Bishops carry the mission'));
+  get('move-count').textContent=setup?'Choose your spy':handoff?'':state.target===null?'Checkmate only':side==='w'?(state.spy===null?'Bishop hunt':state.inspection===null?'Free inspection':'Inspection used'):'Secret mission';
   const {walls,lit}=castleLighting(state);
   board.hidden = handoff;
   get('handoff').hidden = !handoff;
@@ -70,7 +70,7 @@ function render() {
     const tile=square(i), piece=handoff?null:state.board[i];
     const m=available.get(i);
     const marked=!handoff&&!setup&&((blackView&&i===state.spy)||(side==='w'&&state.inspection==='spy'&&state.known===i));
-    const target=blackView&&!setup&&i===state.target;
+    const target=!handoff&&!setup&&(blackView||state.alarm!==null)&&i===state.target;
     const inspectable=inspecting&&candidates.includes(i);
     button.className=['cell',lit.has(i)&&'lit',piece&&walls.has(i)&&'wall-pawn',piece==='wr'&&'lantern',piece==='br'&&'grappler',(i%8+(i>>3))%2&&'dark',i===selected&&'selected',checked.has(i)&&'checked',
       !handoff&&move&&[move.from,move.to].includes(i)&&'recent',!inspecting&&m&&'legal',!inspecting&&m?.capture&&'capture',
@@ -89,8 +89,10 @@ function render() {
   get('turn').textContent = end ? end.winner ? faction[end.winner]+' win' : 'Draw' :
     faction[state.turn]+' to move'+(humanTurn() ? '' : ' · Computer')+(checking.length ? ' · Check' : '');
   if(setup)get('turn').textContent='Shinobi setup';
-  get('assassin-warning').hidden = true;
-  get('last').textContent=handoff?'':end?.reason??(notice || (setup?'Tap a black pawn to mark it secretly.':sprung?'Spy caught. Both pieces fell. The Shinobi bishops now hunt the target.':move?.kind==='slip'?'Pawn slipped through shadow to '+square(move.to)+'.':move?.kind==='vault'?'Grappling crew vaulted to '+square(move.to)+'.':move?.kind==='sidestep'?'Shinobi knight sidestepped to '+square(move.to)+'.':move?label(last.state.board[move.from])+' to '+square(move.to)+'.':side==='w'?'Any one of your pieces could be the target. Advance walls and lanterns to close off pawn slips.':'Choose a move for Black.'));
+  const alarm=get('assassin-warning');
+  alarm.hidden=handoff||setup||!!end||state.alarm===null||state.target===null;
+  alarm.textContent=alarm.hidden?'':'Alarm · Attacker on '+square(state.alarm)+', target on '+square(state.target)+(state.turn==='w'?'. Move the target to safety, capture the attacker, or guard the target with a rook.':'. The mission strike is available if your king is safe.');
+  get('last').textContent=handoff?'':end?.reason??(notice || (last?.state.target!=null && state.target===null?'Target lost in ordinary combat. Play for checkmate.':setup?'Tap a black pawn to mark it secretly.':sprung?(last.state.inspection==='spy'?'Identified spy captured safely.':'Spy caught. Both pieces fell.')+' The Shinobi bishops inherit the mission.':move?.kind==='slip'?'Pawn slipped through shadow to '+square(move.to)+'.':move?.kind==='vault'?'Grappling crew vaulted to '+square(move.to)+'.':move?.kind==='sidestep'?'Shinobi knight sidestepped to '+square(move.to)+'.':move?label(last.state.board[move.from])+' to '+square(move.to)+'.':side==='w'?'Any one of your pieces could be the target. Advance walls and lanterns to close off pawn slips.':'Choose a move for Black.'));
   if(!setup&&!handoff&&!end&&side==='w'&&state.known!==null)get('last').textContent+=' Inspected '+square(state.known)+' · '+state.inspection+'.';
   get('undo').disabled = (setup || handoff || history.length<=undoFloor) && !resigned;
   get('hint').disabled = !canAct;
@@ -133,7 +135,7 @@ function chooseSquare(i) {
   }
   selected = i!==selected && state.board[i]?.[0]===state.turn ? i : null;
   suggestion = null;
-  const tips={bp:'Slip one square sideways or diagonally forward into empty shadow. Any raider can capture your marked target.',wr:'Lantern guards adjacent allies from ambush. Inspect one pawn on this file once per game.',wb:'Watchman: inspect a pawn on an open diagonal once per game.',br:'Grapple: vault over one friendly pawn to the empty square beyond.',bn:'Infiltrate: step one square sideways onto an empty square.',bb:state.spy===null?'Hunt: reach White’s half beside the target, then strike on a later turn.':'If the spy falls, your bishops inherit its mission.'};
+  const tips={bp:'Slip one square sideways or diagonally forward into empty shadow. Move the spy into striking range to raise the alarm.',wr:'Lantern guards adjacent allies from ambush. Inspect one pawn on this file once per game.',wb:'Watchman: inspect a pawn on an open diagonal once per game.',br:'Grapple: vault over one friendly pawn to the empty square beyond.',bn:'Infiltrate: step one square sideways onto an empty square.',bb:state.spy===null?'Hunt: reach White’s half beside the target, then strike on a later turn.':'If the spy falls, your bishops inherit its mission.'};
   notice=selected===null?'':tips[state.board[selected]]??'';
   if(selected!==null&&state.board[selected]?.[0]==='w'&&warded(state,selected))notice+=' Guarded by a lantern.';
   render();

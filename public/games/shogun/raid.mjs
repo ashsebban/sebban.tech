@@ -11,10 +11,10 @@ export const cards=Object.fromEntries(home.flatMap((piece,i)=>{
   return [[i,names[role]+('kq'.includes(role)?'':' from '+origin)]];
 }));
 export function start(spy=8+Math.floor(Math.random()*8),card=48+Math.floor(Math.random()*16)){
-  return {...initial(rules),spy,card,target:card,inspection:null,known:null,ending:null};
+  return {...initial(rules),spy,card,target:card,inspection:null,known:null,alarm:null,ending:null};
 }
 export const checks=s=>checkThreats(s,rules);
-export const key=s=>[chessKey({...s,reserves:{}}),s.spy,s.target,s.inspection].join('|');
+export const key=s=>[chessKey({...s,reserves:{}}),s.spy,s.target,s.inspection,s.known,s.alarm].join('|');
 function inReach(from,to){
   const dx=Math.abs(from%8-to%8),dy=Math.abs((from>>3)-(to>>3));
   return Math.max(dx,dy)===1 || dx*dy===2;
@@ -38,6 +38,11 @@ export function castleLighting(s){
 export function warded(s,to){
   return s.board[to]?.[0]==='w'&&s.board.some((piece,i)=>piece==='wr'&&adjacent(i,to));
 }
+function threatens(s,from){
+  if(from===null || from<32 || s.target===null || warded(s,s.target))return false;
+  if(from===s.spy)return inReach(from,s.target);
+  return s.spy===null && s.board[from]==='bb' && adjacent(from,s.target);
+}
 export function legalMoves(s,from=null){
   if(s.ending)return [];
   const options=moves(s,rules,from);
@@ -55,7 +60,7 @@ export function legalMoves(s,from=null){
         if(x+dx<0||x+dx>=8)continue;
         for(const dy of [0,1]){
           const to=i+dx+dy*8;
-          if(to<64&&!lit.has(to)&&!s.board[to])add(i,to,'slip');
+          if(to<56&&!lit.has(to)&&!s.board[to])add(i,to,'slip');
         }
       }
     }
@@ -70,7 +75,7 @@ export function legalMoves(s,from=null){
         if(tx>=0&&tx<8&&ty>=0&&ty<8&&s.board[i+step]==='bp'&&!s.board[i+2*step])add(i,i+2*step,'vault');
       }
     }
-    if(s.target===null||warded(s,s.target))return;
+    if(s.alarm!==i || !threatens(s,i))return;
     if(i===s.spy&&i>=32&&inReach(i,s.target))add(i,s.target,'ambush');
     if(s.spy===null&&piece==='bb'&&i>=32&&adjacent(i,s.target))add(i,s.target,'bishopStrike');
   });
@@ -102,19 +107,22 @@ export function play(s,m){
   if(m.kind==='bishopStrike')next.ending={winner:'b',reason:'The Shinobi bishop finished the mission against the '+cards[s.card]+'.'};
   if(m.kind==='ambush')next.ending={winner:'b',reason:'Ambush! The spy took the '+cards[s.card]+'.'};
   if(trap){
-    next.board[m.to]=null;
+    const disarmed=s.inspection==='spy' && s.known===s.spy;
+    if(!disarmed)next.board[m.to]=null;
     next.spy=null;
     next.known=null;
-    if(s.board[m.from]==='wk'||m.from===s.target)next.ending={winner:'b',reason:'The capture trap claimed the '+(s.board[m.from]==='wk'?'King':cards[s.card])+'.'};
+    if(!disarmed && (s.board[m.from]==='wk'||m.from===s.target))next.ending={winner:'b',reason:'The capture trap claimed the '+(s.board[m.from]==='wk'?'King':cards[s.card])+'.'};
   }
   if(s.target===m.from)next.target=m.to;
   if(m.kind==='castle'&&s.target===m.rookFrom)next.target=m.rookTo;
   if(s.turn==='b'&&m.capture&&taken===s.target&&!next.ending){
-    next.ending={winner:'b',reason:'Target captured: '+cards[s.card]+'. The Shinobi completed the mission.'};
+    next.target=null;
   }
   if(s.spy===m.from)next.spy=m.promotion?null:m.to;
   if(s.known===m.from)next.known=m.promotion?null:m.to;
   if(s.turn==='w'&&m.capture&&taken===s.known)next.known=null;
+  if(s.turn==='b')next.alarm=threatens(next,m.to)?m.to:null;
+  else if(s.alarm!==null && (next.board[s.alarm]?.[0]!=='b' || !threatens(next,s.alarm)))next.alarm=null;
   return next;
 }
 export function result(s,reps=1){
@@ -130,17 +138,13 @@ export function choose(s){
   const options=legalMoves(s);
   const strike=options.find(m=>m.kind==='ambush'||m.kind==='bishopStrike');
   if(strike)return strike;
-  if(s.turn==='b'){
-    const finish=options.find(m=>m.capture&&(m.captureAt??m.to)===s.target);
-    if(finish)return finish;
-  }
   const recommended=chooseMove(s,{rules,depth:3,budget:1800});
   const value={k:15,q:9,r:5,b:3,n:3,p:1};
   let best=null,high=-Infinity;
   for(const m of options){
     let score=Math.random()*.35+(m.capture?value[m.capture[1]]:0);
     if(m.from===recommended?.from&&m.to===recommended.to&&m.promotion===recommended.promotion)score+=3;
-    if(m.kind==='slip'&&m.from===s.spy){
+    if(m.kind==='slip'&&m.from===s.spy&&s.target!==null){
       const distance=i=>Math.abs(i%8-s.target%8)+Math.abs((i>>3)-(s.target>>3));
       score+=.8*(distance(m.from)-distance(m.to));
     }
@@ -155,6 +159,11 @@ export function choose(s){
       if((m.captureAt??m.to)===s.known)score+=5-2*value[s.board[m.from][1]];
       if(s.known>=32&&inReach(s.known,m.to)&&'kqb'.includes(s.board[m.from][1]))score-=4;
     }
+    if(s.turn==='w' && s.alarm!==null){
+      const reply=play(s,m);
+      if(reply.board[s.alarm]?.[0]==='b' && threatens(reply,s.alarm))score-=100;
+    }
+    if(s.turn==='b' && m.capture && (m.captureAt??m.to)===s.target)score-=4;
     if(score>high){best=m;high=score;}
   }
   return best;

@@ -1,4 +1,4 @@
-import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=4';
+import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=5';
 import { mountMatchActions } from '../chess/match.mjs?v=1';
 import { VariantChess, borrowedPiece, isSidestep, isTandem, tandemPawnDestination, variants } from './rules.mjs?v=13';
 import { chooseMove, difficulties } from './opponent.mjs?v=11';
@@ -41,7 +41,7 @@ if (embedded) document.documentElement.classList.add('embedded');
 const initialVariant = Object.hasOwn(variants, requestedVariant) ? requestedVariant : 'bn';
 let game = new VariantChess(initialVariant);
 const style=bindPieceStyle(document.querySelector('#piece-style-toggle'),'sideways-'+initialVariant,'classic',drawBoard);
-const artFor = piece => pieceArt(style.value,'medieval',piece.color+piece.type);
+const artFor = piece => pieceArt(style.value,'classical',piece.color+piece.type);
 function showVariantTitle() {
   document.title = variants[game.variant].name;
   document.querySelector('.intro h1').textContent = variants[game.variant].name;

@@ -29,8 +29,9 @@ export function bindPieceStyle(select, gameKey, initial, redraw, legacyIllustrat
 export function pieceArt(style, army, piece, {wall=false, archer=false, ready=false} = {}) {
   const [side, type] = piece;
   if (style === 'classic') return '../sideways-chess/pieces/' + side + type.toUpperCase() + '.svg';
+  if (army === 'classical' && style === 'modern') return '../chess/sets/staunton-simple/' + side + '-' + medieval[type] + '.webp';
   if (army === 'shogun') return style === 'illustrated' ? '../shogun/art/' + piece + '.webp'
-    : '../chess/sets/shogun-modern/' + side + '-' + medieval[type] + '.webp?v=4';
+    : '../chess/sets/shogun-modern/' + side + '-' + medieval[type] + '.webp?v=5';
   if (army === 'mongol') {
     const role = wall ? 'wall' : archer && type === 'b' ? 'archer' : ready ? 'gate-lit' : mongol[type];
     if (style === 'modern') return sets + 'figure-set/' + side + '-' + role + '.webp?v=3';

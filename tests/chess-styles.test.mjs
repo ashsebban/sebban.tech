@@ -4,10 +4,10 @@ import {existsSync} from 'node:fs';
 import {bindPieceStyle,pieceArt} from '../public/games/chess/styles.mjs';
 
 test('all three styles resolve to distinct existing board art for each army and role',()=>{
-  for(const army of ['medieval','mongol','chinese','shogun']){
+  for(const army of ['classical','medieval','mongol','chinese','shogun']){
     for(const side of army==='chinese'?['w']:['w','b']){
       const states=[...Array.from('kqrbnp',type=>[type,{}])];
-      if(army!=='shogun') states.push(['r',{ready:true}],['b',{archer:true}],['p',{wall:true}]);
+      if(!['shogun','classical'].includes(army)) states.push(['r',{ready:true}],['b',{archer:true}],['p',{wall:true}]);
       for(const [type,state] of states){
         const images=['classic','illustrated','modern'].map(style=>pieceArt(style,army,side+type,state));
         assert.equal(new Set(images).size,3);
