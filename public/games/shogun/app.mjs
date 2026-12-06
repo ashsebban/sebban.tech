@@ -1,4 +1,4 @@
-import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=5';
+import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=6';
 import {mountMatchActions} from '../chess/match.mjs?v=1';
 import {castleLighting,warded,cards,checks,choose,inspect,inspections,key,legalMoves,opposite,play,result,square,start} from './raid.mjs?v=12';
 const get = id => document.getElementById(id);

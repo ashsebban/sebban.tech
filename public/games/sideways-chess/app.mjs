@@ -1,4 +1,4 @@
-import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=5';
+import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=6';
 import { mountMatchActions } from '../chess/match.mjs?v=1';
 import { VariantChess, borrowedPiece, isSidestep, isTandem, tandemPawnDestination, variants } from './rules.mjs?v=13';
 import { chooseMove, difficulties } from './opponent.mjs?v=11';

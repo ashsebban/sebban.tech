@@ -5,7 +5,12 @@ const sets = '../mongols-chess/';
 
 // The selected value, stored preference and renderer share one source of truth.
 export function bindPieceStyle(select, gameKey, initial, redraw, legacyIllustrated = 'illustrated') {
-  for (const [value, label] of Object.entries(labels)) select.add(new Option(label, value));
+  const simpleReserved = gameKey === 'shogun' || gameKey.startsWith('sideways-');
+  for (const [value, label] of Object.entries(labels)) {
+    const option = new Option(label, value);
+    option.disabled = simpleReserved && value === 'modern';
+    select.add(option);
+  }
   function load(key) {
     gameKey = key;
     let value = initial;
@@ -16,7 +21,7 @@ export function bindPieceStyle(select, gameKey, initial, redraw, legacyIllustrat
       else if (old === 'classic') value = 'classic';
       else if (old === 'illustrated') value = legacyIllustrated;
     } catch {}
-    select.value = value;
+    select.value = simpleReserved && value === 'modern' ? 'illustrated' : value;
   }
   load(gameKey);
   select.addEventListener('change', () => {
@@ -29,9 +34,9 @@ export function bindPieceStyle(select, gameKey, initial, redraw, legacyIllustrat
 export function pieceArt(style, army, piece, {wall=false, archer=false, ready=false} = {}) {
   const [side, type] = piece;
   if (style === 'classic') return '../sideways-chess/pieces/' + side + type.toUpperCase() + '.svg';
-  if (army === 'classical' && style === 'modern') return '../chess/sets/staunton-simple/' + side + '-' + medieval[type] + '.webp';
-  if (army === 'shogun') return style === 'illustrated' ? '../shogun/art/' + piece + '.webp'
-    : '../chess/sets/shogun-modern/' + side + '-' + medieval[type] + '.webp?v=5';
+  if ((army === 'classical' || army === 'shogun') && style === 'modern') return null;
+  if (army === 'classical') return '../chess/sets/staunton-simple/' + side + '-' + medieval[type] + '.webp';
+  if (army === 'shogun') return '../chess/sets/shogun-modern/' + side + '-' + medieval[type] + '.webp?v=5';
   if (army === 'mongol') {
     const role = wall ? 'wall' : archer && type === 'b' ? 'archer' : ready ? 'gate-lit' : mongol[type];
     if (style === 'modern') return sets + 'figure-set/' + side + '-' + role + '.webp?v=3';
