@@ -1,224 +1,42 @@
-import { bindPieceStyle, pieceArt } from '../chess/styles.mjs?v=8';
+import {bindPieceStyle,pieceArt} from '../chess/styles.mjs?v=8';
 import {mountMatchActions} from '../chess/match.mjs?v=1';
-import {castleLighting,warded,cards,checks,choose,inspect,inspections,key,legalMoves,opposite,play,result,square,start} from './raid.mjs?v=12';
-const get = id => document.getElementById(id);
-const board = get('board'), mode = get('mode');
-const faction = {b:'Shinobi',w:'Samurai'};
-const roles = {k:'King',q:'Queen',r:'Rook',b:'Bishop',n:'Knight',p:'Pawn'};
-const label = piece => piece==='wk' ? 'Shogun' : roles[piece[1]];
-let state = start(), history = [];
-let selected = null, suggestion = null, notice = '';
-let handoff = false, resigned = null;
-let timer, setup=false, inspecting=false, undoFloor=0;
-const style=bindPieceStyle(get('piece-style-toggle'),'shogun','illustrated',render);
-
-const embedded = new URLSearchParams(location.search).get('embedded')==='1';
-document.documentElement.classList.toggle('embedded',embedded);
-get('standalone').hidden = embedded;
+const $=id=>document.getElementById(id), W=new Set([32,33,35,36,38,39]), O=[[1,0],[-1,0],[0,1],[0,-1]], D=[[1,1],[1,-1],[-1,1],[-1,-1]], A=[...O,...D], N=[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
+const ix=(r,c)=>r>=0&&r<8&&c>=0&&c<8?r*8+c:-1, side=p=>p==='.'||!p?0:p===p.toUpperCase()?1:-1, inside=i=>i>=40&&i<64, sq=i=>'abcdefgh'[i%8]+(8-(i>>3));
+const names={k:'Mastermind',q:'Geisha',b:'Master Ninja',n:'Shadow Rider',r:'Grappling Specialist',p:'Apprentice',K:'Shogun',Q:'Consort',B:'Samurai',N:'Cavalry',R:'Castle Tower',P:'Guard'};
+const tips={k:'King movement; swap with adjacent allied ninja or apprentice.',q:'Queen movement; bypass one pawn or wall, including captures beyond it.',b:'Bishop movement; cross one wall or leap two squares orthogonally, killing a jumped enemy other than the Shogun.',n:'Normal knight movement.',r:'Rook movement; supports grappling near the wall.',p:'King movement; initial double advance; grapple through supported walls, including captures.',K:'Two-square queen movement while Consort lives; otherwise king movement.',Q:'Queen movement; empowers the Shogun.',B:'Bishop movement plus one orthogonal square inside the fortress.',N:'Normal knight movement.',R:'Rook movement; secures the wall directly ahead.',P:'Pawn movement plus noncapturing sideways and backward patrols.'};
+let b,t,history=[],selected=-1,last=null,timer,ended='',simple=false;
+const secure=(a,c)=>a[40+c]==='R';
+function hook(a,c,d,r){if(simple)return r===3&&c===d&&[c-1,c,c+1].some(f=>f>=0&&f<8&&a[24+f]==='r');for(let y of [2,3])for(let f=0;f<8;f++)if(a[y*8+f]==='r'&&Math.abs(y-r)<=1&&Math.abs(f-c)<=1&&Math.abs(f-d)<=1)return true;return false}
+function moves(a,i){let p=a[i],s=side(p),r=i>>3,c=i%8,out=[];if(!s)return out;
+function add(y,x,mode='any',tag='',extra=-1){let j=ix(y,x);if(j<0||W.has(j))return;let q=a[j];if(!(mode==='swap'?['b','p'].includes(q):side(q)!==s&&(mode==='any'||mode==='empty'&&q==='.'||mode==='capture'&&side(q)===-s)))return;let m={from:i,to:j,tag,extra},old=out.findIndex(z=>z.to===j);if(old<0)out.push(m);else if(extra>=0)out[old]=m}
+function ray(ds,cross=false,max=7,inner=false){for(let [dy,dx] of ds){let used='',steps=0;for(let n=1;n<=8;n++){let y=r+dy*n,x=c+dx*n,j=ix(y,x);if(j<0||inner&&!inside(j))break;if(W.has(j)){if(!used&&(cross||s===1)){used='Wall crossing';if(s===-1)steps++;continue}break}if(++steps>max)break;let q=a[j];if(used==='Disguise'){if(side(q)===s)break;add(y,x,'any','Disguise');if(q!=='.')break;continue}if(used&&s===1){if(q!=='.')break;add(y,x,'empty','Fortress passage');continue}if(p==='q'&&!used&&q.toLowerCase()==='p'){if(side(q)!==s)add(y,x,'capture');used='Disguise';continue}if(side(q)===s)break;add(y,x,'any',used);if(q!=='.')break}}}
+if(p==='p'){for(let [dy,dx] of A)add(r+dy,c+dx);if(r===1&&a[ix(r+1,c)]==='.')add(r+2,c,'empty');if(r===3||!simple&&r===2)for(let dx of simple?[0]:[-1,0,1]){let f=c+dx;if(f<0||f>7||!W.has(32+f)||secure(a,f)||!hook(a,c,f,r))continue;if(r===2&&a[24+c]!=='.'&&a[24+c]!=='r')continue;add(5,f,'any','Grapple')}}
+else if(p==='P'){add(r-1,c,'empty');if(r===6&&a[ix(r-1,c)]==='.')add(r-2,c,'empty');add(r-1,c-1,'capture');add(r-1,c+1,'capture');add(r,c-1,'empty');add(r,c+1,'empty');add(r+1,c,'empty');for(let dy of [-1,1])if(W.has(ix(r+dy,c)))add(r+2*dy,c,'empty','Fortress passage')}
+else if(p.toLowerCase()==='n'){for(let [dy,dx] of N)add(r+dy,c+dx)}
+else if(p==='k'){for(let [dy,dx] of A){add(r+dy,c+dx);add(r+dy,c+dx,'swap','Swap')}}
+else if(p==='K')ray(A,false,a.includes('Q')?2:1);
+else if(p.toLowerCase()==='r'){ray(O);if(p==='r'&&r===3&&W.has(32+c)&&!secure(a,c))add(5,c,'empty','Grapple')}
+else if(p.toLowerCase()==='b'){ray(D,p==='b');if(p==='B'&&inside(i))ray(O,false,1,true);if(p==='b')for(let [dy,dx] of O){let m=ix(r+dy,c+dx);if(side(a[m])===1&&a[m]!=='K')add(r+2*dy,c+2*dx,'empty','Leap assassination',m);else add(r+2*dy,c+2*dx,'empty','Shadow leap')}}
+else if(p.toLowerCase()==='q')ray(A,p==='q');return out}
+function apply(a,m){let z=a.slice();z[m.to]=a[m.from];z[m.from]=m.tag==='Swap'?a[m.to]:'.';if(m.extra>=0)z[m.extra]='.';return z}
+const all=(a,s)=>a.flatMap((p,i)=>side(p)===s?moves(a,i):[]);
+function win(a){if(!a.includes('K'))return -1;if(!a.includes('k')||!a.some(p=>['q','b','p'].includes(p))||!a.includes('q')&&!a.includes('b')&&a.indexOf('K')<8)return 1;return 0}
+const values={k:1000,q:10,b:5.5,n:3,r:5,p:2.1,K:1000,Q:9,B:3.8,N:3,R:5,P:1.3};
+function evalPos(a,s){let w=win(a);if(w)return w*s*100000;return a.reduce((v,p,i)=>v+side(p)*((values[p]||0)+(p==='p'&&inside(i)?2:0)+(p==='b'&&inside(i)?1.4:0)+(p==='r'&&i>>3===3?.8:0)),0)*s}
+function choose(){let opts=all(b,t).map(m=>({m,a:apply(b,m)}));opts.sort((x,y)=>evalPos(y.a,t)-evalPos(x.a,t));let best=null,score=-Infinity;for(let o of opts.slice(0,36)){let replies=all(o.a,-t),v=evalPos(o.a,t);if(!win(o.a)&&replies.length)v=Math.min(...replies.map(m=>evalPos(apply(o.a,m),t)));if(v>score){score=v;best=o.m}}return best}
+const mode=$('mode'), board=$('board'), style=bindPieceStyle($('piece-style-toggle'),'shogun','illustrated',render);
+document.documentElement.classList.toggle('embedded',new URLSearchParams(location.search).get('embedded')==='1');$('standalone').hidden=document.documentElement.classList.contains('embedded');
 mountMatchActions(document.querySelector('.match-actions'));
-const viewer = () => mode.value==='both' ? state.turn : mode.value;
-const humanTurn = () => mode.value==='both' || mode.value===state.turn;
-const orientation = i => mode.value==='b' ? 63-i : i;
-const repetitions = () => {
-  const seen = {};
-  for (const position of [...history.map(entry=>entry.state),state]) {
-    const id = key(position);
-    seen[id] = (seen[id] ?? 0) + 1;
-  }
-  return seen;
-};
-const ending = () => resigned ?? result(state,repetitions()[key(state)]);
-
-const cells = Array.from({length:64},(_,display)=>{
-  const button = document.createElement('button');
-  button.type = 'button';
-  const image = document.createElement('img');
-  image.alt='';
-  image.setAttribute('aria-hidden','true');
-  const rank = document.createElement('span');
-  rank.className = 'coord rank';
-  const file = document.createElement('span');
-  file.className = 'coord file';
-  button.append(image,rank,file);
-  button.addEventListener('click',()=>chooseSquare(orientation(display)));
-  board.append(button);
-  return {button,image,rank,file};
-});
-
-function render() {
-  const end=ending(), side=viewer(), blackView=side==='b'&&!handoff;
-  const canAct=humanTurn()&&!handoff&&!setup&&!end;
-  const checking=checks(state), checked=new Set(checking.flatMap(m=>[m.from,m.to]));
-  const choices=canAct&&selected!==null?legalMoves(state,selected):[];
-  const available=new Map(choices.map(m=>[m.to,m]));
-  const candidates=canAct?inspections(state,selected):[];
-  const last=history.at(-1);
-  const move=last?.move;
-  const sprung=last && last.state.spy!==null && (move.captureAt??move.to)===last.state.spy && last.state.turn==='w'&&move.capture;
-  get('inspect').hidden=!candidates.length;
-  get('inspect').textContent=inspecting?'Cancel inspection':'Inspect a pawn';
-  get('objective').hidden=handoff || !!end;
-  get('objective-text').textContent=state.target===null?'The secret mission is over. Win by checkmate.':
-    state.alarm!==null?'The alarm is raised. See the attacker and target below.':
-    side==='w'&&!setup?'Checkmate Black. Use your walls and rooks to protect the hidden target.':
-    'Checkmate White or bring your mission attacker within reach of the target.';
-  const mission=get('mission');
-  mission.hidden=handoff||(!blackView&&!setup);
-  mission.textContent=mission.hidden?'':(state.target===null?'Mission lost · Play for checkmate':'Target card · '+cards[state.card]+(setup?' · Select your spy pawn':state.spy!==null?' · Spy on '+square(state.spy):' · Bishops carry the mission'));
-  get('move-count').textContent=setup?'Choose your spy':handoff?'':state.target===null?'Checkmate only':side==='w'?(state.spy===null?'Bishop hunt':state.inspection===null?'Free inspection':'Inspection used'):'Secret mission';
-  const {walls,lit}=castleLighting(state);
-  board.hidden = handoff;
-  get('handoff').hidden = !handoff;
-  get('handoff-title').textContent = 'Pass to the '+(setup?'Shinobi':faction[state.turn]);
-  for (const [display,{button,image,rank,file}] of cells.entries()) {
-    const i = orientation(display);
-    const tile=square(i), piece=handoff?null:state.board[i];
-    const m=available.get(i);
-    const marked=!handoff&&!setup&&((blackView&&i===state.spy)||(side==='w'&&state.inspection==='spy'&&state.known===i));
-    const target=!handoff&&!setup&&(blackView||state.alarm!==null)&&i===state.target;
-    const inspectable=inspecting&&candidates.includes(i);
-    button.className=['cell',lit.has(i)&&'lit',piece&&walls.has(i)&&'wall-pawn',piece==='wr'&&'lantern',piece==='br'&&'grappler',(i%8+(i>>3))%2&&'dark',i===selected&&'selected',checked.has(i)&&'checked',
-      !handoff&&move&&[move.from,move.to].includes(i)&&'recent',!inspecting&&m&&'legal',!inspecting&&m?.capture&&'capture',
-      ['slip','vault','sidestep','bishopStrike','ambush'].includes(m?.kind)&&'technique',inspectable&&'search-target',marked&&'spy-mark',target&&'mission-target',i===suggestion?.to&&'hint-target'].filter(Boolean).join(' ');
-    button.setAttribute('aria-pressed',String(i===selected));
-    button.setAttribute('aria-label',[tile,piece&&faction[piece[0]]+' '+label(piece),walls.has(i)&&'fortified wall',lit.has(i)?'lit':'shadow',marked&&'identified spy',target&&'target',inspectable&&'inspect'].filter(Boolean).join(', '));
-    image.hidden=!piece;
-    image.className='army-piece';
-    if(piece){
-      const src=pieceArt(style.value,'shogun',piece);
-      if(image.getAttribute('src')!==src)image.src=src;
-    }else image.removeAttribute('src');
-    rank.textContent = display%8===0 ? tile[1] : '';
-    file.textContent = display>=56 ? tile[0] : '';
-  }
-  get('turn').textContent = end ? end.winner ? faction[end.winner]+' win' : 'Draw' :
-    faction[state.turn]+' to move'+(humanTurn() ? '' : ' · Computer')+(checking.length ? ' · Check' : '');
-  if(setup)get('turn').textContent='Shinobi setup';
-  const alarm=get('assassin-warning');
-  alarm.hidden=handoff||setup||!!end||state.alarm===null||state.target===null;
-  alarm.textContent=alarm.hidden?'':'Alarm · Attacker on '+square(state.alarm)+', target on '+square(state.target)+(state.turn==='w'?'. Move the target to safety, capture the attacker, or guard the target with a rook.':'. The mission strike is available if your king is safe.');
-  get('last').textContent=handoff?'':end?.reason??(notice || (last?.state.target!=null && state.target===null?'Target lost in ordinary combat. Play for checkmate.':setup?'Tap a black pawn to mark it secretly.':sprung?(last.state.inspection==='spy'?'Identified spy captured safely.':'Spy caught. Both pieces fell.')+' The Shinobi bishops inherit the mission.':move?.kind==='slip'?'Pawn slipped through shadow to '+square(move.to)+'.':move?.kind==='vault'?'Grappling crew vaulted to '+square(move.to)+'.':move?.kind==='sidestep'?'Shinobi knight sidestepped to '+square(move.to)+'.':move?label(last.state.board[move.from])+' to '+square(move.to)+'.':side==='w'?'Any one of your pieces could be the target. Advance walls and lanterns to close off pawn slips.':'Choose a move for Black.'));
-  if(!setup&&!handoff&&!end&&side==='w'&&state.known!==null)get('last').textContent+=' Inspected '+square(state.known)+' · '+state.inspection+'.';
-  get('undo').disabled = (setup || handoff || history.length<=undoFloor) && !resigned;
-  get('hint').disabled = !canAct;
-  get('resign').disabled = !!end;
-}
-
-function chooseSquare(i) {
-  if(handoff)return;
-  if(setup){
-    if(i<8||i>15)return;
-    state={...state,spy:i};
-    setup=false;
-    handoff=mode.value==='both';
-    nextTurn();return;
-  }
-  if(ending()||!humanTurn())return;
-  if(inspecting){
-    if(!inspections(state,selected).includes(i))return;
-    state=inspect(state,selected,i);undoFloor=history.length;inspecting=false;
-    notice='Inspection complete. Make your move.';render();return;
-  }
-  if(selected!==null&&legalMoves(state,selected).some(m=>m.to===i)){
-    const choices = legalMoves(state,selected).filter(move=>move.to===i);
-    if (!choices.length) {
-      notice = 'That move is blocked or unsafe. Choose another move.';
-      render();
-    } else if (choices.length>1) {
-      const promotion = get('promotion'), actions = get('promotion-actions');
-      actions.replaceChildren(...choices.map(move=>{
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'quiet';
-        button.textContent = roles[move.promotion] ?? ({bishopStrike:'Finish the mission',ambush:'Reveal spy and ambush',move:'Normal capture'})[move.kind] ?? 'Move piece';
-        button.addEventListener('click',()=>{ promotion.close(); commit(move); });
-        return button;
-      }));
-      promotion.showModal();
-    } else commit(choices[0]);
-    return;
-  }
-  selected = i!==selected && state.board[i]?.[0]===state.turn ? i : null;
-  suggestion = null;
-  const tips={bp:'Slip one square sideways or diagonally forward into empty shadow. Move the spy into striking range to raise the alarm.',wr:'Lantern guards adjacent allies from ambush. Inspect one pawn on this file once per game.',wb:'Watchman: inspect a pawn on an open diagonal once per game.',br:'Grapple: vault over one friendly pawn to the empty square beyond.',bn:'Infiltrate: step one square sideways onto an empty square.',bb:state.spy===null?'Hunt: reach White’s half beside the target, then strike on a later turn.':'If the spy falls, your bishops inherit its mission.'};
-  notice=selected===null?'':tips[state.board[selected]]??'';
-  if(selected!==null&&state.board[selected]?.[0]==='w'&&warded(state,selected))notice+=' Guarded by a lantern.';
-  render();
-}
-
-function clearTurn() {
-  inspecting=false;
-  selected = null;
-  suggestion = null;
-  notice = '';
-}
-
-function commit(move) {
-  history.push({state,move});
-  const before=state;
-  state = play(state,move);
-  if(before.spy!==null && (state.spy===null || state.ending))undoFloor=history.length;
-  clearTurn();
-  handoff = mode.value==='both' && !ending();
-  nextTurn();
-}
-
-function nextTurn() {
-  clearTimeout(timer);
-  render();
-  if (setup || ending() || handoff || humanTurn()) return;
-  timer = setTimeout(()=>{
-    if(state.turn==='w'&&state.inspection===null){
-      const probes=state.board.flatMap((piece,from)=>piece?.[0]==='w'?inspections(state,from).map(to=>({from,to})):[]);
-      probes.sort((a,b)=>b.to-a.to);
-      if(probes.length&&probes[0].to>=24){state=inspect(state,probes[0].from,probes[0].to);undoFloor=history.length;}
-    }
-    const move = choose(state);
-    if (move) commit(move);
-  },260);
-}
-
-function restart() {
-  state = start();
-  setup=mode.value!=='w';undoFloor=0;
-  history = [];
-  clearTurn();
-  handoff=mode.value==='both';
-  resigned = null;
-  nextTurn();
-}
-
-get('undo').addEventListener('click',()=>{
-  if (resigned) resigned = null;
-  else if (history.length>undoFloor) {
-    do { ({state} = history.pop()); } while (!humanTurn() && history.length>undoFloor);
-  }
-  clearTurn();
-  handoff = mode.value==='both';
-  nextTurn();
-});
-get('field-guide').onclick=()=>get('rules').showModal();
-get('inspect').onclick=()=>{inspecting=!inspecting;notice=inspecting?'Tap the pawn to inspect.':'';render();};
-get('continue').addEventListener('click',()=>{ handoff=false; nextTurn(); });
-mode.addEventListener('change',()=>{ get('options').close(); restart(); });
-get('restart').addEventListener('click',()=>{ get('options').close(); restart(); });
-get('open-menu').addEventListener('click',()=>get('options').showModal());
-get('help').addEventListener('click',()=>{ get('options').close(); get('rules').showModal(); });
-get('hint').addEventListener('click',()=>{
-  const hint = choose(state);
-  if (!hint) return;
-  selected = hint.from;
-  suggestion = hint;
-  notice = 'Try '+square(hint.from)+' to '+square(hint.to)+'.';
-  render();
-});
-get('resign').addEventListener('click',()=>get('resign-dialog').showModal());
-get('confirm-resign').addEventListener('click',()=>{
-  const side = viewer();
-  resigned = {winner:opposite(side),reason:faction[side]+' resigned.'};
-  handoff = false;
-  get('resign-dialog').close();
-  clearTurn();
-  nextTurn();
-});
-restart();
+const variant=document.createElement('select');variant.innerHTML='<option value="v9">V9 · Original</option><option value="v91">V9.1 · Night Raid</option>';mode.parentElement.after(variant);
+const human=()=>mode.value==='both'||mode.value===(t===1?'w':'b');
+function render(){if(!b)return;let w=win(b),k=b.join('')+t,draw=history.filter(x=>x.b.join('')+x.t===k).length>=2||!all(b,t).length;let end=ended||(w?(w===1?'Samurai':'Shinobi')+' win':draw?'Draw':'');$('turn').textContent=end||(t===1?'Samurai':'Shinobi')+' to move'+(human()?'':' · Computer');$('move-count').textContent='Turn '+(history.length+1);$('objective-text').textContent='Capture the Shogun or defeat the assassination force.';$('last').textContent=end||(selected>=0?names[b[selected]]+': '+tips[b[selected]]:last?sq(last.from)+' → '+sq(last.to)+' '+last.tag:'Select a piece.');$('undo').disabled=!history.length;$('hint').disabled=!!end||!human();$('resign').disabled=!!end;
+board.replaceChildren();let opts=selected>=0?moves(b,selected):[];for(let j=0;j<64;j++){let i=mode.value==='b'?63-j:j,p=b[i],m=opts.find(x=>x.to===i),el=document.createElement('button');el.type='button';el.className=['cell',(i%8+(i>>3))%2&&'dark',i===selected&&'selected',m&&'legal',m&&(side(p)===-t||m.extra>=0)&&'capture',m?.tag&&'technique',last&&[last.from,last.to].includes(i)&&'recent'].filter(Boolean).join(' ');el.setAttribute('aria-label',sq(i)+' '+(names[p]||'empty'));if(W.has(i)){el.style.background=secure(b,i%8)?'#527f99':hook(b,i%8,i%8,3)?'#a88b48':'#747d78';el.textContent='▦';el.style.fontSize='1.5em';el.setAttribute('aria-label',sq(i)+' wall')}else if(p!=='.'){let img=document.createElement('img');img.className='army-piece';img.alt=names[p];img.src=pieceArt(style.value,'shogun',(side(p)===1?'w':'b')+p.toLowerCase());el.append(img)}el.onclick=()=>{if(end||!human())return;if(m)commit(m);else{selected=side(p)===t&&selected!==i?i:-1;render()}};board.append(el)}}
+function commit(m){history.push({b:b.slice(),t,last});b=apply(b,m);t=-t;last=m;selected=-1;next()}
+function next(){clearTimeout(timer);render();if(!ended&&!win(b)&&history.filter(x=>x.b.join('')+x.t===b.join('')+t).length<2&&!human())timer=setTimeout(()=>{let m=choose();if(m)commit(m)},250)}
+function restart(){simple=variant.value==='v91';b=(simple?['....k...','.n.q..n.','ppb..bpp','prp..prp','........','P.P..P.P','..BPPB..','RN.QK.NR']:['rnbqkbnr','pppppppp','........','........','........','P.P..P.P','...PP...','RNBQKBNR']).join('').split('');t=-1;history=[];last=null;selected=-1;ended='';next()}
+$('undo').onclick=()=>{if(history.length){do{({b,t,last}=history.pop())}while(!human()&&history.length);selected=-1;ended='';next()}};
+$('hint').onclick=()=>{let m=choose();if(m){selected=m.from;render();$('last').textContent='Try '+sq(m.from)+' → '+sq(m.to)+' '+m.tag}};
+$('restart').onclick=()=>{$('options').close();restart()};mode.onchange=restart;variant.onchange=restart;
+$('open-menu').onclick=()=>$('options').showModal();$('field-guide').onclick=()=>$('rules').showModal();$('help').onclick=()=>{$('options').close();$('rules').showModal()};
+$('rules').innerHTML='<h2>Shadow of the Shogun · V9</h2><p>Black starts. Capture the opposing king. White also wins by eliminating all Black apprentices, bishops and Geisha, or reaching rank 8 with the Shogun after the Geisha and bishops are gone.</p><p>Walls on rank 4 cannot be occupied. White may pass through walls without capturing beyond them. Black uses special infiltration moves. Blue walls are secured; gold walls support grappling.</p>'+Object.keys(tips).map(p=>'<p><strong>'+names[p]+':</strong> '+tips[p]+'</p>').join('')+'<p>No check, castling, promotion or en passant. Threefold repetition or no legal moves draws.</p><form method="dialog"><button class="quiet">Back</button></form>';
+$('resign').onclick=()=>$('resign-dialog').showModal();$('confirm-resign').onclick=()=>{ended='Resigned';$('resign-dialog').close();next()};restart();
